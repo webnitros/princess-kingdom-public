@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1a0533">
+<title>👑 Королевство Алисы</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#1a0533; --bg2:#220a40; --bg3:#2d1155;
+  --gold:#FFD166; --gold2:#ffb800; --rose:#FF6B9D; --purple:#9B5DE5;
+  --green:#06D6A0; --red:#FF6B6B; --blue:#74C7EC;
+  --text:#F0E6FF; --dim:rgba(240,230,255,.55); --muted:rgba(240,230,255,.3);
+  --border:rgba(255,255,255,.1); --border2:rgba(255,255,255,.2);
+  --r:16px; --rs:12px; --nav:64px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{min-height:100%;font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;}
+
+/* Stars background */
+body::before{content:'';position:fixed;inset:0;background:
+  radial-gradient(ellipse at 20% 20%, rgba(155,93,229,.15) 0%, transparent 50%),
+  radial-gradient(ellipse at 80% 80%, rgba(255,107,157,.1) 0%, transparent 50%);pointer-events:none;z-index:0;}
+
+/* ── LAYOUT ────────────────────────────────────────────────────────────────── */
+.app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;}
+
+/* Header */
+.header{padding:16px 16px 0;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.header-logo{font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700;background:linear-gradient(135deg,var(--gold),var(--rose));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+
+/* Balance bar */
+.balance-bar{margin:12px 16px 0;background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;display:flex;align-items:center;gap:14px;}
+.bal-gem{font-size:1.8rem;}
+.bal-info{flex:1;}
+.bal-count{font-size:2rem;font-weight:900;color:var(--gold);line-height:1;}
+.bal-label{font-size:.7rem;color:var(--dim);font-weight:700;text-transform:uppercase;letter-spacing:.06em;}
+.bal-total{font-size:.75rem;color:var(--dim);margin-top:2px;}
+.level-wrap{text-align:right;}
+.level-badge{background:linear-gradient(135deg,var(--purple),var(--rose));border-radius:100px;padding:4px 10px;font-size:.72rem;font-weight:900;display:inline-block;}
+.level-bar-wrap{margin-top:8px 16px 0;height:4px;background:rgba(255,255,255,.1);border-radius:100px;overflow:hidden;}
+.level-bar-fill{height:100%;background:linear-gradient(90deg,var(--purple),var(--gold));border-radius:100px;transition:width .8s cubic-bezier(.4,0,.2,1);}
+
+/* WS status dot */
+.ws-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0;transition:background .3s;}
+.ws-dot.connected{background:var(--green);}
+.ws-dot.error{background:var(--red);}
+
+/* ── TABS ───────────────────────────────────────────────────────────────────── */
+.tabs{display:flex;margin:14px 16px 0;background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:var(--r);padding:4px;gap:2px;}
+.tab{flex:1;border:none;background:none;color:var(--dim);font-family:inherit;font-weight:800;font-size:.82rem;padding:9px 4px;border-radius:var(--rs);cursor:pointer;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:2px;}
+.tab .t-ico{font-size:1.1rem;}
+.tab.active{background:rgba(255,255,255,.12);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.3);}
+
+/* ── PAGES ──────────────────────────────────────────────────────────────────── */
+.page{display:none;padding:14px 16px 100px;animation:fadeIn .2s ease;}
+.page.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ── TASKS ──────────────────────────────────────────────────────────────────── */
+.cat-section{margin-bottom:18px;}
+.cat-title{font-size:.7rem;font-weight:900;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.cat-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+.task-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.task-card{background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:var(--r);padding:14px 12px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;user-select:none;}
+.task-card:active{transform:scale(.97);}
+.task-card.done{background:rgba(6,214,160,.08);border-color:rgba(6,214,160,.25);cursor:default;}
+.task-card.pending{background:rgba(255,209,102,.07);border-color:rgba(255,209,102,.25);cursor:default;}
+.task-card.rejected{background:rgba(255,107,107,.07);border-color:rgba(255,107,107,.2);cursor:pointer;}
+.task-card.no-confirm{border-color:rgba(116,199,236,.2);}
+.task-emoji{font-size:1.6rem;margin-bottom:6px;display:block;}
+.task-name{font-weight:800;font-size:.82rem;line-height:1.3;margin-bottom:6px;}
+.task-reward{display:inline-flex;align-items:center;gap:4px;background:rgba(255,209,102,.15);border:1px solid rgba(255,209,102,.3);border-radius:100px;padding:3px 9px;font-size:.75rem;font-weight:900;color:var(--gold);}
+.task-status{display:inline-flex;align-items:center;gap:4px;border-radius:100px;padding:3px 9px;font-size:.73rem;font-weight:800;}
+.task-status.approved{background:rgba(6,214,160,.15);color:var(--green);}
+.task-status.pending{background:rgba(255,209,102,.15);color:var(--gold);}
+.task-status.rejected{background:rgba(255,107,107,.12);color:var(--red);}
+.task-confirm-badge{position:absolute;top:8px;right:8px;font-size:.6rem;background:rgba(116,199,236,.15);border:1px solid rgba(116,199,236,.3);color:var(--blue);border-radius:100px;padding:2px 6px;font-weight:800;}
+
+/* ── SHOP ───────────────────────────────────────────────────────────────────── */
+.shop-balance{background:linear-gradient(135deg,rgba(155,93,229,.2),rgba(255,107,157,.15));border:1px solid rgba(155,93,229,.3);border-radius:var(--r);padding:14px 16px;margin-bottom:16px;display:flex;align-items:center;gap:12px;}
+.shop-bal-num{font-size:2rem;font-weight:900;color:var(--gold);}
+.shop-cat-title{font-size:.7rem;font-weight:900;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:14px 0 8px;display:flex;align-items:center;gap:6px;}
+.shop-cat-title::after{content:'';flex:1;height:1px;background:var(--border);}
+.reward-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.reward-card{background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:var(--r);padding:14px 12px;cursor:pointer;transition:all .2s;text-align:center;}
+.reward-card:active{transform:scale(.97);}
+.reward-card.locked{opacity:.5;cursor:not-allowed;}
+.reward-card.locked:active{transform:none;}
+.rew-emoji{font-size:1.7rem;margin-bottom:6px;display:block;}
+.rew-name{font-weight:800;font-size:.8rem;margin-bottom:8px;line-height:1.3;}
+.rew-cost{display:inline-flex;align-items:center;gap:4px;background:rgba(255,209,102,.15);border:1px solid rgba(255,209,102,.3);border-radius:100px;padding:3px 9px;font-size:.78rem;font-weight:900;color:var(--gold);}
+.reward-card.locked .rew-cost{background:rgba(255,107,107,.1);border-color:rgba(255,107,107,.2);color:var(--red);}
+
+/* ── HISTORY ────────────────────────────────────────────────────────────────── */
+.hist-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);}
+.hist-item:last-child{border-bottom:none;}
+.hist-emoji{font-size:1.2rem;flex-shrink:0;}
+.hist-info{flex:1;min-width:0;}
+.hist-name{font-weight:700;font-size:.86rem;}
+.hist-time{color:var(--dim);font-size:.74rem;margin-top:2px;}
+.hist-amount{font-weight:900;font-size:.9rem;white-space:nowrap;}
+.hist-section{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:var(--r);padding:4px 14px;}
+
+/* Chips */
+.chip{display:inline-flex;align-items:center;border-radius:100px;padding:2px 8px;font-size:.68rem;font-weight:800;}
+.chip-green{background:rgba(6,214,160,.15);color:var(--green);}
+.chip-gold{background:rgba(255,209,102,.15);color:var(--gold);}
+.chip-red{background:rgba(255,107,107,.12);color:var(--red);}
+.chip-blue{background:rgba(116,199,236,.12);color:var(--blue);}
+
+/* ── MODAL ──────────────────────────────────────────────────────────────────── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);z-index:100;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s;}
+.overlay.open{opacity:1;pointer-events:all;}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:24px 24px 0 0;padding:20px 20px 40px;width:100%;max-width:480px;transform:translateY(30px);transition:transform .3s;text-align:center;}
+.overlay.open .modal{transform:none;}
+.modal-handle{width:36px;height:4px;background:var(--border2);border-radius:100px;margin:0 auto 16px;}
+.modal-emoji{font-size:2.5rem;margin-bottom:8px;}
+.modal h3{font-size:1.1rem;font-weight:900;margin-bottom:6px;}
+.modal p{color:var(--dim);font-size:.85rem;line-height:1.5;margin-bottom:20px;}
+.modal-crystal{color:var(--gold);font-weight:900;font-size:1rem;}
+.modal-confirm-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(116,199,236,.12);border:1px solid rgba(116,199,236,.25);border-radius:100px;padding:4px 12px;font-size:.78rem;font-weight:800;color:var(--blue);margin-bottom:14px;}
+.btn-confirm{width:100%;background:linear-gradient(135deg,var(--purple),var(--rose));border:none;border-radius:var(--rs);padding:14px;color:white;font-family:inherit;font-weight:900;font-size:1rem;cursor:pointer;margin-bottom:10px;}
+.btn-confirm:active{opacity:.85;}
+.btn-cancel-m{width:100%;background:rgba(255,255,255,.07);border:1px solid var(--border);border-radius:var(--rs);padding:13px;color:var(--dim);font-family:inherit;font-weight:700;font-size:.9rem;cursor:pointer;}
+
+/* ── CONFETTI ────────────────────────────────────────────────────────────────── */
+.confetti-wrap{position:fixed;inset:0;pointer-events:none;z-index:200;overflow:hidden;}
+.conf-piece{position:absolute;border-radius:3px;animation:confFall linear forwards;}
+@keyframes confFall{0%{transform:translateY(-10px) rotate(0deg);opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0}}
+
+/* ── TOAST ───────────────────────────────────────────────────────────────────── */
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-80px);background:var(--bg2);border:1px solid var(--border2);border-radius:100px;padding:10px 20px;font-weight:800;font-size:.88rem;z-index:300;transition:transform .3s;white-space:nowrap;max-width:calc(100vw - 40px);text-align:center;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-logo">👑 Королевство Алисы</div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="font-size:.68rem;color:var(--muted)" id="ws-label">●</span>
+      <div class="ws-dot" id="ws-dot"></div>
+    </div>
+  </div>
+
+  <!-- Balance bar -->
+  <div class="balance-bar">
+    <div class="bal-gem">💎</div>
+    <div class="bal-info">
+      <div class="bal-count" id="balance-num">0</div>
+      <div class="bal-label">Кристаллов</div>
+      <div class="bal-total">Всего заработано: <span id="total-earned">0</span></div>
+    </div>
+    <div class="level-wrap">
+      <div class="level-badge" id="level-badge">Уровень 1</div>
+    </div>
+  </div>
+  <div style="margin:6px 16px 0;height:5px;background:rgba(255,255,255,.08);border-radius:100px;overflow:hidden;">
+    <div class="level-bar-fill" id="level-bar" style="width:0%"></div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('tasks',this)"><span class="t-ico">✨</span>Задания</button>
+    <button class="tab" onclick="switchTab('shop',this)"><span class="t-ico">🛍️</span>Магазин</button>
+    <button class="tab" onclick="switchTab('history',this)"><span class="t-ico">📜</span>История</button>
+  </div>
+
+  <!-- Tasks page -->
+  <div class="page active" id="page-tasks">
+    <div id="tasks-content"><div style="text-align:center;padding:40px;color:var(--dim)">Загрузка...</div></div>
+  </div>
+
+  <!-- Shop page -->
+  <div class="page" id="page-shop">
+    <div class="shop-balance">
+      <div>💎</div>
+      <div>
+        <div style="font-size:.72rem;color:var(--dim);font-weight:700;text-transform:uppercase">Мои кристаллы</div>
+        <div class="shop-bal-num" id="balance-shop">0</div>
+      </div>
+    </div>
+    <div id="shop-content"><div style="text-align:center;padding:40px;color:var(--dim)">Загрузка...</div></div>
+  </div>
+
+  <!-- History page -->
+  <div class="page" id="page-history">
+    <div class="hist-section" id="history-content"><div style="text-align:center;padding:40px;color:var(--dim)">Загрузка...</div></div>
+  </div>
+
+</div>
+
+<!-- Task confirm modal -->
+<div class="overlay" id="task-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-emoji" id="tm-emoji">⭐</div>
+    <h3 id="tm-name">Задание</h3>
+    <p id="tm-desc"></p>
+    <div class="modal-confirm-badge" id="tm-confirm-badge" style="display:none">⏳ Родитель проверит и одобрит</div>
+    <div class="modal-crystal" id="tm-crystal">+3 💎</div>
+    <br><br>
+    <button class="btn-confirm" id="tm-btn" onclick="confirmTask()">Я выполнила! 🎉</button>
+    <button class="btn-cancel-m" onclick="closeModal('task-modal')">Ещё не сейчас</button>
+  </div>
+</div>
+
+<!-- Reward confirm modal -->
+<div class="overlay" id="reward-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-emoji" id="rm-emoji">🎁</div>
+    <h3 id="rm-name">Приз</h3>
+    <p id="rm-desc"></p>
+    <div class="modal-crystal" id="rm-cost" style="color:var(--red)">-10 💎</div>
+    <br><br>
+    <button class="btn-confirm" onclick="confirmReward()">Получить приз! 🎉</button>
+    <button class="btn-cancel-m" onclick="closeModal('reward-modal')">Отмена</button>
+  </div>
+</div>
+
+<div class="confetti-wrap" id="confetti"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+let balance = 0;
+let totalEarned = 0;
+let pendingTaskId = null;
+let pendingRewardId = null;
+let pendingRewardCost = 0;
+
+// ── WebSocket ─────────────────────────────────────────────────────────────────
+let ws = null;
+let wsReconnectTimer = null;
+
+function wsConnect() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws`);
+
+  ws.onopen = () => {
+    setWsDot('connected');
+    // Ping every 25s to keep alive
+    clearInterval(wsReconnectTimer);
+    wsReconnectTimer = setInterval(() => {
+      if (ws && ws.readyState === WebSocket.OPEN) ws.send('{"type":"ping"}');
+    }, 25000);
+  };
+
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      handleWsEvent(msg.event, msg.data || {});
+    } catch(_) {}
+  };
+
+  ws.onclose = () => {
+    setWsDot('error');
+    clearInterval(wsReconnectTimer);
+    // Reconnect after 3s
+    setTimeout(wsConnect, 3000);
+  };
+
+  ws.onerror = () => {
+    setWsDot('error');
+    ws.close();
+  };
+}
+
+function setWsDot(state) {
+  const dot = document.getElementById('ws-dot');
+  const lbl = document.getElementById('ws-label');
+  dot.className = 'ws-dot ' + state;
+  lbl.textContent = state === 'connected' ? 'онлайн' : 'офлайн';
+}
+
+function handleWsEvent(event, data) {
+  switch(event) {
+    case 'balance':
+      // Сервер передал новый баланс — обновляем без AJAX
+      setBalance(data.crystals ?? 0, data.total_earned ?? totalEarned);
+      break;
+    case 'task_status':
+      // Задание одобрено/отклонено — перезагружаем список
+      loadTasks();
+      if (data.status === 'approved') {
+        showToast(`✅ Задание одобрено! +${data.crystals} 💎`);
+        spawnConfetti(20);
+      } else if (data.status === 'rejected') {
+        showToast('❌ Задание отклонено. Попробуй ещё раз!');
+      }
+      break;
+    case 'pending_count':
+      // Просто информация — можно использовать для UI
+      break;
+    case 'pong':
+      break;
+  }
+}
+
+// ── Balance helpers ───────────────────────────────────────────────────────────
+function setBalance(c, t) {
+  balance = c;
+  totalEarned = t ?? totalEarned;
+  document.getElementById('balance-num').textContent  = balance;
+  document.getElementById('balance-shop').textContent = balance;
+  document.getElementById('total-earned').textContent = totalEarned;
+  updateLevel(totalEarned);
+  // Refresh shop if open — re-render locked/unlocked state
+  if (document.getElementById('page-shop').classList.contains('active')) {
+    renderShopLockState();
+  }
+}
+
+const LEVELS = [
+  {n:1, label:'Принцесса',  min:0,   max:10},
+  {n:2, label:'Рыцарь',     min:10,  max:25},
+  {n:3, label:'Волшебница', min:25,  max:50},
+  {n:4, label:'Королева',   min:50,  max:100},
+  {n:5, label:'Легенда',    min:100, max:100},
+];
+
+function updateLevel(earned) {
+  const lvl = LEVELS.slice().reverse().find(l => earned >= l.min) || LEVELS[0];
+  document.getElementById('level-badge').textContent = `${lvl.label} ✨`;
+  const pct = lvl.n >= 5 ? 100 : Math.min(100, ((earned - lvl.min) / (lvl.max - lvl.min)) * 100);
+  document.getElementById('level-bar').style.width = pct + '%';
+}
+
+// ── Load balance via AJAX (initial load only) ─────────────────────────────────
+async function loadBalance() {
+  try {
+    const d = await fetch('/api/balance').then(r => r.json());
+    setBalance(d.crystals ?? 0, d.total_earned ?? 0);
+  } catch(e) { console.error('loadBalance', e); }
+}
+
+// ── Tasks ─────────────────────────────────────────────────────────────────────
+const CAT_META = {
+  house:  {label:'🏠 Домашние дела', order:0},
+  move:   {label:'🏃 Активность',    order:1},
+  read:   {label:'📚 Чтение',        order:2},
+  create: {label:'🎨 Творчество',    order:3},
+};
+
+async function loadTasks() {
+  try {
+    const tasks = await fetch('/api/tasks').then(r => r.json());
+    renderTasks(tasks);
+  } catch(e) {
+    document.getElementById('tasks-content').innerHTML = '<div style="text-align:center;padding:40px;color:var(--red)">Ошибка загрузки</div>';
+  }
+}
+
+function renderTasks(tasks) {
+  const byCat = {};
+  tasks.forEach(t => {
+    if (!byCat[t.category]) byCat[t.category] = [];
+    byCat[t.category].push(t);
+  });
+
+  const sortedCats = Object.keys(byCat).sort((a,b) =>
+    (CAT_META[a]?.order ?? 9) - (CAT_META[b]?.order ?? 9)
+  );
+
+  let html = '';
+  sortedCats.forEach(cat => {
+    const meta = CAT_META[cat] || {label: cat};
+    html += `<div class="cat-section">
+      <div class="cat-title">${meta.label}</div>
+      <div class="task-grid">`;
+    byCat[cat].forEach(t => {
+      const status = t.done_today;
+      let cardClass = 'task-card';
+      let statusHtml = '';
+
+      if (status === 'approved') {
+        cardClass += ' done';
+        statusHtml = '<div class="task-status approved">✓ Готово</div>';
+      } else if (status === 'pending') {
+        cardClass += ' pending';
+        statusHtml = '<div class="task-status pending">⏳ Ждём маму</div>';
+      } else if (status === 'rejected') {
+        cardClass += ' rejected';
+        statusHtml = '<div class="task-status rejected">↩ Попробуй ещё</div>';
+      } else {
+        statusHtml = `<div class="task-reward">${t.crystals} 💎</div>`;
+        if (!t.requires_confirm) cardClass += ' no-confirm';
+      }
+
+      const clickable = !status || status === 'rejected';
+      const confirmBadge = t.requires_confirm
+        ? '<div class="task-confirm-badge">👩‍👧</div>' : '';
+
+      html += `<div class="${cardClass}" ${clickable ? `onclick="openTaskModal(${t.id},'${esc(t.name)}','${esc(t.description)}',${t.crystals},${t.requires_confirm})"` : ''}>
+        ${confirmBadge}
+        <span class="task-emoji">${t.emoji}</span>
+        <div class="task-name">${t.name}</div>
+        ${statusHtml}
+      </div>`;
+    });
+    html += `</div></div>`;
+  });
+
+  document.getElementById('tasks-content').innerHTML = html || '<div style="text-align:center;padding:40px;color:var(--dim)">Нет заданий</div>';
+}
+
+// ── Shop ──────────────────────────────────────────────────────────────────────
+let cachedRewards = [];
+
+async function loadShop() {
+  try {
+    const d = await fetch('/api/rewards').then(r => r.json());
+    // Fix: баланс берём из d.balance (поле из /api/rewards ответа)
+    const serverBalance = d.balance ?? 0;
+    // Обновляем баланс из этого ответа тоже
+    setBalance(serverBalance, totalEarned);
+    cachedRewards = d.rewards || [];
+    renderShop(cachedRewards);
+  } catch(e) {
+    document.getElementById('shop-content').innerHTML = '<div style="text-align:center;padding:40px;color:var(--red)">Ошибка загрузки</div>';
+  }
+}
+
+function renderShop(rewards) {
+  const byCat = {};
+  rewards.forEach(r => {
+    if (!byCat[r.category]) byCat[r.category] = [];
+    byCat[r.category].push(r);
+  });
+
+  const catMeta = {
+    screen:  '📱 Экранное время',
+    special: '🎁 Особые призы',
+  };
+
+  let html = '';
+  ['screen','special'].forEach(cat => {
+    if (!byCat[cat]?.length) return;
+    html += `<div class="shop-cat-title">${catMeta[cat] || cat}</div>
+    <div class="reward-grid">`;
+    byCat[cat].forEach(r => {
+      // Используем актуальный balance из состояния
+      const can = balance >= r.cost;
+      html += `<div class="reward-card ${can?'':'locked'}" onclick="${can?`openRewardModal(${r.id},'${esc(r.name)}','${esc(r.description)}',${r.cost},'${r.emoji}')`:''}" data-id="${r.id}" data-cost="${r.cost}">
+        <span class="rew-emoji">${r.emoji}</span>
+        <div class="rew-name">${r.name}</div>
+        <div class="rew-cost">${can?'':'🔒 '}${r.cost} 💎</div>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+
+  document.getElementById('shop-content').innerHTML = html || '<div style="text-align:center;padding:40px;color:var(--dim)">Нет призов</div>';
+}
+
+function renderShopLockState() {
+  // Обновляем только lock/unlock без перезагрузки с сервера
+  document.querySelectorAll('.reward-card').forEach(card => {
+    const cost = parseInt(card.dataset.cost || '9999');
+    const id   = parseInt(card.dataset.id || '0');
+    const can  = balance >= cost;
+    const r    = cachedRewards.find(x => x.id === id);
+    if (!r) return;
+
+    card.className = `reward-card ${can?'':'locked'}`;
+    if (can) {
+      card.setAttribute('onclick', `openRewardModal(${r.id},'${esc(r.name)}','${esc(r.description)}',${r.cost},'${r.emoji}')`);
+    } else {
+      card.setAttribute('onclick', '');
+    }
+    const costEl = card.querySelector('.rew-cost');
+    if (costEl) costEl.textContent = `${can?'':'🔒 '}${r.cost} 💎`;
+  });
+}
+
+// ── History ───────────────────────────────────────────────────────────────────
+async function loadHistory() {
+  try {
+    const items = await fetch('/api/history').then(r => r.json());
+    if (!items.length) {
+      document.getElementById('history-content').innerHTML = '<div style="text-align:center;padding:40px;color:var(--dim)">Пока пусто</div>';
+      return;
+    }
+    document.getElementById('history-content').innerHTML = items.map(h => {
+      const isEarn = h.type === 'completion';
+      const color  = h.status === 'approved' ? 'var(--green)' : h.status === 'pending' ? 'var(--gold)' : 'var(--red)';
+      const prefix = h.status === 'approved' ? '+' : h.status === 'pending' ? '~' : h.status === 'spent' ? '-' : '';
+      return `<div class="hist-item">
+        <div class="hist-emoji">${h.emoji}</div>
+        <div class="hist-info">
+          <div class="hist-name">${h.name}</div>
+          <div class="hist-time">${fmtTime(h.time)}${h.note ? ' · ' + h.note : ''}</div>
+        </div>
+        <div class="hist-amount" style="color:${color}">${prefix}${h.amount}💎</div>
+      </div>`;
+    }).join('');
+  } catch(e) {}
+}
+
+// ── Tabs ──────────────────────────────────────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'shop')    loadShop();
+  if (name === 'history') loadHistory();
+}
+
+// ── Modals ────────────────────────────────────────────────────────────────────
+function openTaskModal(id, name, desc, crystals, requiresConfirm) {
+  pendingTaskId = id;
+  document.getElementById('tm-emoji').textContent   = document.querySelector(`.task-card[onclick*="openTaskModal(${id},"]`)?.querySelector('.task-emoji')?.textContent || '⭐';
+  document.getElementById('tm-name').textContent    = name;
+  document.getElementById('tm-desc').textContent    = desc || '';
+  document.getElementById('tm-crystal').textContent = `+${crystals} 💎`;
+  const badge = document.getElementById('tm-confirm-badge');
+  badge.style.display = requiresConfirm ? 'inline-flex' : 'none';
+  document.getElementById('tm-btn').textContent = requiresConfirm ? 'Я выполнила! Жду проверку 👩‍👧' : 'Я выполнила! 🎉';
+  openModal('task-modal');
+}
+
+function openRewardModal(id, name, desc, cost, emoji) {
+  pendingRewardId   = id;
+  pendingRewardCost = cost;
+  document.getElementById('rm-emoji').textContent = emoji || '🎁';
+  document.getElementById('rm-name').textContent  = name;
+  document.getElementById('rm-desc').textContent  = desc || '';
+  document.getElementById('rm-cost').textContent  = `-${cost} 💎`;
+  openModal('reward-modal');
+}
+
+async function confirmTask() {
+  if (!pendingTaskId) return;
+  closeModal('task-modal');
+  try {
+    const r = await fetch(`/api/tasks/${pendingTaskId}/complete`, {method:'POST'});
+    const d = await r.json();
+    if (!r.ok) { showToast('⚠️ ' + (d.detail || d.error || 'Ошибка')); return; }
+    if (d.requires_confirm) {
+      showToast('⏳ Отправлено маме на проверку!');
+    } else {
+      showToast(`🎉 +${d.crystals} 💎 — молодец!`);
+      spawnConfetti(30);
+      // Баланс придёт через WebSocket, но на всякий случай делаем AJAX-фолбэк
+    }
+    loadTasks();
+  } catch(e) { showToast('⚠️ Нет соединения'); }
+}
+
+async function confirmReward() {
+  if (!pendingRewardId) return;
+  // Проверяем баланс ПРЯМО ЗДЕСЬ ещё раз
+  if (balance < pendingRewardCost) {
+    showToast(`❌ Нужно ${pendingRewardCost} 💎, есть ${balance}`);
+    closeModal('reward-modal');
+    return;
+  }
+  closeModal('reward-modal');
+  try {
+    const r = await fetch(`/api/rewards/${pendingRewardId}/redeem`, {method:'POST'});
+    const d = await r.json();
+    if (!r.ok) { showToast('⚠️ ' + (d.detail || d.error || 'Ошибка')); return; }
+    showToast('🎉 Приз получен!');
+    spawnConfetti(25);
+    // Баланс обновится через WS, запасной AJAX-фолбэк:
+    if (d.balance !== undefined) setBalance(d.balance, totalEarned);
+    loadShop();
+  } catch(e) { showToast('⚠️ Нет соединения'); }
+}
+
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target===el) closeModal(el.id); });
+});
+
+// ── Confetti ──────────────────────────────────────────────────────────────────
+function spawnConfetti(n) {
+  const wrap = document.getElementById('confetti');
+  const colors = ['#FFD166','#FF6B9D','#9B5DE5','#06D6A0','#74C7EC','#FF9F40'];
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement('div');
+    el.className = 'conf-piece';
+    Object.assign(el.style, {
+      left:            Math.random()*100 + 'vw',
+      top:             '-10px',
+      width:           (Math.random()*8+4) + 'px',
+      height:          (Math.random()*12+6) + 'px',
+      background:      colors[Math.floor(Math.random()*colors.length)],
+      animationDuration:(Math.random()*2+1.5) + 's',
+      animationDelay:  (Math.random()*0.8) + 's',
+    });
+    wrap.appendChild(el);
+    el.addEventListener('animationend', () => el.remove());
+  }
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ── Utils ─────────────────────────────────────────────────────────────────────
+function fmtTime(ts) {
+  if (!ts) return '';
+  return new Date(ts.endsWith('Z')?ts:ts+'Z').toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+}
+function esc(s) {
+  return String(s).replace(/'/g,"\\'").replace(/"/g,'&quot;');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+(async () => {
+  wsConnect();
+  await loadBalance();
+  await loadTasks();
+  // Автообновление каждые 30с как fallback если WS отвалился
+  setInterval(() => {
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      loadBalance();
+      if (document.getElementById('page-tasks').classList.contains('active')) loadTasks();
+    }
+  }, 30000);
+})();
+</script>
+</body>
+</html>

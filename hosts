@@ -1,0 +1,5 @@
+[main]
+leader_local ansible_host=192.168.3.10 ansible_user=root ansible_port=20200
+
+[all:vars]
+ansible_python_interpreter=/usr/bin/python3

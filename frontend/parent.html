@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0F1117">
+<title>👑 Панель родителя</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0F1117; --bg2:#161B27; --bg3:#1E2433;
+  --border:rgba(255,255,255,0.08); --border2:rgba(255,255,255,0.18);
+  --text:#E8EAF0; --dim:rgba(232,234,240,0.55); --muted:rgba(232,234,240,0.32);
+  --gold:#FFD166; --gold-bg:rgba(255,209,102,0.12); --gold-bd:rgba(255,209,102,0.3);
+  --green:#06D6A0; --green-bg:rgba(6,214,160,0.12); --green-bd:rgba(6,214,160,0.3);
+  --red:#FF6B6B; --red-bg:rgba(255,107,107,0.12); --red-bd:rgba(255,107,107,0.3);
+  --blue:#74C7EC; --blue-bg:rgba(116,199,236,0.12); --blue-bd:rgba(116,199,236,0.3);
+  --purple:#9B5DE5; --purple-bg:rgba(155,93,229,0.15);
+  --r:14px; --rs:10px; --nav-h:64px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;}
+
+/* ── LOGIN ─────────────────────────────────────────────────────────────────── */
+#login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;}
+.login-card{background:var(--bg2);border:1px solid var(--border);border-radius:24px;padding:40px 28px;max-width:360px;width:100%;text-align:center;}
+.login-icon{font-size:3rem;margin-bottom:14px;}
+.login-card h1{font-size:1.4rem;font-weight:900;margin-bottom:6px;}
+.login-card p{color:var(--dim);font-size:.88rem;margin-bottom:28px;}
+.input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);padding:13px 16px;color:var(--text);font-family:inherit;font-size:1rem;outline:none;transition:border-color .2s;margin-bottom:12px;}
+.input:focus{border-color:var(--border2);}
+.btn-primary{width:100%;background:linear-gradient(135deg,#9B5DE5,#FF6B9D);border:none;border-radius:var(--rs);padding:14px;color:white;font-family:inherit;font-weight:800;font-size:1rem;cursor:pointer;transition:opacity .2s;}
+.btn-primary:active{opacity:.8;}
+.err{color:var(--red);font-size:.83rem;margin-top:10px;font-weight:700;min-height:20px;}
+
+/* ── LAYOUT ────────────────────────────────────────────────────────────────── */
+#app{display:none;height:100vh;display:none;flex-direction:column;}
+#app.visible{display:flex;}
+
+/* Desktop sidebar */
+.sidebar{width:220px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;transition:transform .3s;}
+.sidebar-logo{padding:20px 16px 14px;border-bottom:1px solid var(--border);}
+.sidebar-logo h2{font-size:.95rem;font-weight:900;line-height:1.3;}
+.sidebar-logo p{font-size:.72rem;color:var(--dim);margin-top:2px;}
+.sidebar-nav{flex:1;padding:10px 8px;overflow-y:auto;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--rs);cursor:pointer;font-weight:700;font-size:.86rem;color:var(--dim);transition:all .2s;margin-bottom:2px;border:none;background:none;width:100%;text-align:left;font-family:inherit;position:relative;}
+.nav-item:hover{background:rgba(255,255,255,.05);color:var(--text);}
+.nav-item.active{background:var(--purple-bg);color:var(--text);border:1px solid rgba(155,93,229,.3);}
+.nav-item .ico{font-size:1.05rem;width:18px;text-align:center;}
+.nav-badge{margin-left:auto;background:var(--red);color:white;border-radius:100px;padding:2px 7px;font-size:.7rem;font-weight:900;line-height:1.4;}
+.sidebar-foot{padding:12px 8px;border-top:1px solid var(--border);}
+.logout-btn{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:var(--rs);cursor:pointer;color:var(--muted);font-weight:700;font-size:.83rem;background:none;border:none;font-family:inherit;width:100%;transition:color .2s;}
+.logout-btn:hover{color:var(--red);}
+
+/* Main content */
+.main{flex:1;display:flex;flex-direction:column;min-width:0;}
+.desktop-layout{display:flex;flex:1;min-height:0;}
+.content{flex:1;overflow-y:auto;padding:24px 28px 40px;}
+
+/* Mobile bottom nav */
+.mobile-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:rgba(15,17,23,.95);backdrop-filter:blur(16px);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom);z-index:100;}
+.mobile-nav-inner{display:flex;}
+.mob-nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 12px;background:none;border:none;cursor:pointer;color:var(--muted);font-family:inherit;font-weight:700;font-size:.62rem;transition:color .2s;position:relative;}
+.mob-nav-btn .ico{font-size:1.3rem;}
+.mob-nav-btn.active{color:var(--gold);}
+.mob-badge{position:absolute;top:6px;right:calc(50% - 14px);background:var(--red);color:white;border-radius:100px;padding:1px 5px;font-size:.6rem;font-weight:900;line-height:1.4;}
+
+/* Pages */
+.page{display:none;}
+.page.active{display:block;}
+
+/* Page header */
+.page-hd{margin-bottom:20px;}
+.page-hd h1{font-size:1.25rem;font-weight:900;}
+.page-hd p{color:var(--dim);font-size:.82rem;margin-top:3px;}
+
+/* Stats grid */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;}
+.stat-icon{font-size:1.1rem;margin-bottom:6px;}
+.stat-label{font-size:.68rem;color:var(--dim);font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;}
+.stat-val{font-size:1.7rem;font-weight:900;line-height:1;}
+.gold .stat-val{color:var(--gold);}
+.green .stat-val{color:var(--green);}
+.red .stat-val{color:var(--red);}
+.blue .stat-val{color:var(--blue);}
+
+/* Section box */
+.box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);margin-bottom:16px;overflow:hidden;}
+.box-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);}
+.box-head h3{font-weight:800;font-size:.9rem;}
+.box-body{padding:16px 18px;}
+.box-body.no-pad{padding:0;}
+
+/* Pending cards */
+.pending-card{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:12px;}
+.pending-card:last-child{border-bottom:none;}
+.pc-emoji{font-size:1.6rem;flex-shrink:0;line-height:1;margin-top:2px;}
+.pc-info{flex:1;min-width:0;}
+.pc-name{font-weight:800;font-size:.92rem;line-height:1.3;}
+.pc-meta{color:var(--dim);font-size:.76rem;margin-top:3px;line-height:1.4;}
+.pc-crystal{color:var(--gold);font-weight:800;font-size:.82rem;margin-top:4px;}
+.pc-actions{display:flex;flex-direction:column;gap:6px;flex-shrink:0;}
+.btn-ok{background:var(--green-bg);border:1px solid var(--green-bd);color:var(--green);border-radius:var(--rs);padding:7px 12px;font-family:inherit;font-weight:800;font-size:.78rem;cursor:pointer;white-space:nowrap;transition:background .2s;}
+.btn-ok:hover{background:rgba(6,214,160,.22);}
+.btn-no{background:var(--red-bg);border:1px solid var(--red-bd);color:var(--red);border-radius:var(--rs);padding:7px 12px;font-family:inherit;font-weight:800;font-size:.78rem;cursor:pointer;white-space:nowrap;transition:background .2s;}
+.btn-no:hover{background:rgba(255,107,107,.22);}
+
+/* Table */
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{text-align:left;font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:8px 14px;border-bottom:1px solid var(--border);}
+.tbl td{padding:10px 14px;border-bottom:1px solid var(--border);font-size:.86rem;vertical-align:middle;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr:hover td{background:rgba(255,255,255,.02);}
+.tbl-wrap{overflow-x:auto;}
+
+/* Mobile task cards (instead of table on mobile) */
+.task-cards{display:none;}
+.task-card-item{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;}
+.task-card-item:last-child{border-bottom:none;}
+.tci-emoji{font-size:1.4rem;flex-shrink:0;}
+.tci-info{flex:1;min-width:0;}
+.tci-name{font-weight:800;font-size:.9rem;}
+.tci-meta{color:var(--dim);font-size:.76rem;margin-top:2px;}
+.tci-actions{display:flex;gap:6px;flex-shrink:0;}
+
+/* Chips */
+.chip{display:inline-flex;align-items:center;border-radius:100px;padding:3px 9px;font-size:.72rem;font-weight:800;white-space:nowrap;}
+.chip-green{background:var(--green-bg);border:1px solid var(--green-bd);color:var(--green);}
+.chip-gold{background:var(--gold-bg);border:1px solid var(--gold-bd);color:var(--gold);}
+.chip-red{background:var(--red-bg);border:1px solid var(--red-bd);color:var(--red);}
+.chip-blue{background:var(--blue-bg);border:1px solid var(--blue-bd);color:var(--blue);}
+.chip-gray{background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--dim);}
+
+/* Buttons */
+.btn-sm{border-radius:var(--rs);padding:6px 11px;font-family:inherit;font-weight:700;font-size:.76rem;cursor:pointer;transition:background .2s;border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--text);}
+.btn-sm:hover{background:rgba(255,255,255,.1);}
+.btn-del{color:var(--red);border-color:var(--red-bd);background:var(--red-bg);}
+.btn-del:hover{background:rgba(255,107,107,.22);}
+.btn-add{background:linear-gradient(135deg,var(--purple),#FF6B9D);border:none;border-radius:var(--rs);padding:8px 14px;color:white;font-family:inherit;font-weight:800;font-size:.8rem;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:opacity .2s;}
+.btn-add:hover{opacity:.85;}
+.btn-danger{background:linear-gradient(135deg,#FF4B2B,#FF416C);border:none;border-radius:var(--rs);padding:10px 18px;color:white;font-family:inherit;font-weight:800;font-size:.88rem;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:opacity .2s;}
+.btn-danger:hover{opacity:.85;}
+
+/* Balance */
+.bal-big{font-size:2.8rem;font-weight:900;color:var(--gold);line-height:1;}
+.bal-sub{color:var(--dim);font-size:.85rem;margin:6px 0 22px;}
+.bal-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.bal-row .input{margin:0;flex:1;min-width:100px;}
+
+/* Activity feed */
+.feed-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+.feed-item:last-child{border-bottom:none;}
+.feed-emoji{font-size:1.2rem;flex-shrink:0;}
+.feed-info{flex:1;min-width:0;}
+.feed-name{font-weight:700;font-size:.86rem;}
+.feed-time{color:var(--dim);font-size:.74rem;margin-top:1px;}
+.feed-amount{font-weight:800;font-size:.86rem;white-space:nowrap;}
+
+/* Empty */
+.empty{padding:36px;text-align:center;color:var(--muted);font-weight:700;font-size:.88rem;}
+
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);z-index:200;display:flex;align-items:flex-end;justify-content:center;padding:0;opacity:0;pointer-events:none;transition:opacity .25s;}
+.overlay.open{opacity:1;pointer-events:all;}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:24px 24px 0 0;padding:24px 20px 32px;width:100%;max-width:520px;transform:translateY(40px);transition:transform .3s;max-height:90vh;overflow-y:auto;}
+.overlay.open .modal{transform:translateY(0);}
+.modal-handle{width:40px;height:4px;background:var(--border2);border-radius:100px;margin:0 auto 20px;}
+.modal h3{font-size:1.05rem;font-weight:900;margin-bottom:18px;}
+.form-group{margin-bottom:14px;}
+.form-label{display:block;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--dim);margin-bottom:5px;}
+.form-select{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);padding:11px 12px;color:var(--text);font-family:inherit;font-size:.9rem;outline:none;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;}
+.btn-cancel{background:transparent;border:1px solid var(--border);border-radius:var(--rs);padding:10px 18px;color:var(--dim);font-family:inherit;font-weight:700;font-size:.88rem;cursor:pointer;}
+.btn-save{background:linear-gradient(135deg,var(--purple),#FF6B9D);border:none;border-radius:var(--rs);padding:10px 18px;color:white;font-family:inherit;font-weight:800;font-size:.88rem;cursor:pointer;}
+
+/* Toggle */
+.toggle-wrap{display:flex;align-items:center;gap:10px;margin-top:6px;}
+.toggle{position:relative;width:42px;height:24px;flex-shrink:0;}
+.toggle input{opacity:0;width:0;height:0;position:absolute;}
+.toggle-sl{position:absolute;inset:0;background:rgba(255,255,255,.15);border-radius:100px;cursor:pointer;transition:.3s;}
+.toggle-sl::before{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;background:white;border-radius:50%;transition:.3s;}
+.toggle input:checked+.toggle-sl{background:var(--green);}
+.toggle input:checked+.toggle-sl::before{transform:translateX(18px);}
+.toggle-label{font-size:.85rem;font-weight:700;color:var(--dim);}
+
+/* TG settings banner */
+.tg-banner{background:linear-gradient(135deg,rgba(116,199,236,.1),rgba(155,93,229,.1));border:1px solid var(--blue-bd);border-radius:var(--r);padding:16px 18px;margin-bottom:20px;display:flex;align-items:flex-start;gap:12px;}
+.tg-banner .tg-icon{font-size:1.8rem;flex-shrink:0;}
+.tg-banner h4{font-weight:800;font-size:.9rem;margin-bottom:4px;}
+.tg-banner p{color:var(--dim);font-size:.8rem;line-height:1.5;}
+.tg-banner code{background:rgba(255,255,255,.08);padding:2px 6px;border-radius:4px;font-size:.78rem;}
+.tg-status{display:inline-flex;align-items:center;gap:5px;margin-top:8px;font-size:.78rem;font-weight:700;}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.dot-green{background:var(--green);}
+.dot-red{background:var(--red);}
+.dot-gray{background:var(--muted);}
+
+/* ── RESPONSIVE ─────────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .sidebar{display:none;}
+  .mobile-nav{display:block;}
+  .content{padding:16px 14px calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px);}
+  .stats-grid{grid-template-columns:1fr 1fr;gap:10px;}
+  .stat-card{padding:12px 14px;}
+  .stat-val{font-size:1.5rem;}
+  .tbl-wrap table thead{display:none;}
+  .task-cards{display:block;}
+  .tasks-table-wrap{display:none;}
+  .rewards-table-wrap{display:none;}
+  .rewards-cards{display:block;}
+  .form-row{grid-template-columns:1fr;}
+  .pc-actions{flex-direction:row;}
+  .page-hd h1{font-size:1.1rem;}
+  .modal{border-radius:24px 24px 0 0;}
+  .overlay{align-items:flex-end;}
+}
+@media (min-width: 769px) {
+  .desktop-layout{flex-direction:row;}
+  .overlay{align-items:center;padding:20px;}
+  .modal{border-radius:24px;max-width:480px;}
+  .modal-handle{display:none;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-icon">🔐</div>
+    <h1>Панель родителя</h1>
+    <p>Управляй заданиями и награждай Алису</p>
+    <input class="input" type="password" id="pwd" placeholder="Пароль" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="btn-primary" onclick="doLogin()">Войти</button>
+    <div class="err" id="login-err"></div>
+    <p style="margin-top:18px;font-size:.78rem;color:var(--muted)">По умолчанию: <code style="background:rgba(255,255,255,.08);padding:2px 6px;border-radius:4px">mama123</code></p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="desktop-layout">
+
+    <!-- Sidebar (desktop) -->
+    <nav class="sidebar">
+      <div class="sidebar-logo">
+        <h2>👑 Королевство Алисы</h2>
+        <p>Панель родителя</p>
+      </div>
+      <div class="sidebar-nav">
+        <button class="nav-item active" onclick="go('dashboard',this)"><span class="ico">📊</span>Обзор</button>
+        <button class="nav-item" id="snav-pending" onclick="go('pending',this)"><span class="ico">⏳</span>На проверке<span class="nav-badge" id="nav-badge" style="display:none">0</span></button>
+        <button class="nav-item" onclick="go('tasks',this)"><span class="ico">✅</span>Задания</button>
+        <button class="nav-item" onclick="go('rewards',this)"><span class="ico">🎁</span>Призы</button>
+        <button class="nav-item" onclick="go('balance',this)"><span class="ico">💎</span>Кристаллы</button>
+        <button class="nav-item" onclick="go('history',this)"><span class="ico">📜</span>История</button>
+        <button class="nav-item" onclick="go('settings',this)"><span class="ico">⚙️</span>Настройки</button>
+      </div>
+      <div class="sidebar-foot">
+        <button class="logout-btn" onclick="doLogout()">🚪 Выйти</button>
+      </div>
+    </nav>
+
+    <!-- Content -->
+    <div class="main">
+      <div class="content">
+
+        <!-- DASHBOARD -->
+        <div class="page active" id="page-dashboard">
+          <div class="page-hd"><h1>📊 Обзор</h1><p>Текущее состояние игры</p></div>
+          <div class="stats-grid">
+            <div class="stat-card gold"><div class="stat-icon">💎</div><div class="stat-label">Кристаллов</div><div class="stat-val" id="d-crystals">—</div></div>
+            <div class="stat-card green"><div class="stat-icon">✅</div><div class="stat-label">Сегодня</div><div class="stat-val" id="d-today">—</div></div>
+            <div class="stat-card red"><div class="stat-icon">⏳</div><div class="stat-label">Проверка</div><div class="stat-val" id="d-pend">—</div></div>
+            <div class="stat-card blue"><div class="stat-icon">📋</div><div class="stat-label">Заданий</div><div class="stat-val" id="d-tasks">—</div></div>
+          </div>
+          <div class="box">
+            <div class="box-head"><h3>🕐 Последняя активность</h3></div>
+            <div class="box-body" id="dash-feed"><div class="empty">Загрузка...</div></div>
+          </div>
+        </div>
+
+        <!-- PENDING -->
+        <div class="page" id="page-pending">
+          <div class="page-hd"><h1>⏳ На проверке</h1><p>Подтверди или отклони выполненные задания</p></div>
+          <div class="box box-no-head">
+            <div id="pending-list"><div class="empty">Загрузка...</div></div>
+          </div>
+        </div>
+
+        <!-- TASKS -->
+        <div class="page" id="page-tasks">
+          <div class="page-hd" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+            <div><h1>✅ Задания</h1><p>Добавляй, редактируй, управляй</p></div>
+            <button class="btn-add" onclick="openTaskModal()">+ Добавить</button>
+          </div>
+          <!-- Desktop table -->
+          <div class="box tasks-table-wrap">
+            <div class="tbl-wrap">
+              <table class="tbl">
+                <thead><tr><th>Задание</th><th>Категория</th><th>💎</th><th>Подтверждение</th><th>Статус</th><th></th></tr></thead>
+                <tbody id="tasks-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <!-- Mobile cards -->
+          <div class="box task-cards" id="tasks-mobile"></div>
+        </div>
+
+        <!-- REWARDS -->
+        <div class="page" id="page-rewards">
+          <div class="page-hd" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+            <div><h1>🎁 Призы</h1><p>Что можно купить за кристаллы</p></div>
+            <button class="btn-add" onclick="openRewardModal()">+ Добавить</button>
+          </div>
+          <div class="box rewards-table-wrap">
+            <div class="tbl-wrap">
+              <table class="tbl">
+                <thead><tr><th>Приз</th><th>Категория</th><th>💎 Цена</th><th>Статус</th><th></th></tr></thead>
+                <tbody id="rewards-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="box rewards-cards" id="rewards-mobile"></div>
+        </div>
+
+        <!-- BALANCE -->
+        <div class="page" id="page-balance">
+          <div class="page-hd"><h1>💎 Кристаллы</h1><p>Ручное управление балансом</p></div>
+          <div class="box">
+            <div class="box-body">
+              <div class="bal-big">💎 <span id="bal-num">—</span></div>
+              <div class="bal-sub">Всего заработано: <span id="bal-total">—</span> 💎</div>
+              <label class="form-label">Начислить или снять</label>
+              <div class="bal-row">
+                <input class="input" type="number" id="bal-amount" placeholder="+10 или -5" style="max-width:130px">
+                <input class="input" type="text" id="bal-note" placeholder="Причина (необязательно)">
+                <button class="btn-add" onclick="adjustBal()">Применить</button>
+              </div>
+              <p style="color:var(--muted);font-size:.78rem;margin-top:10px">Положительное — начислить, отрицательное — снять</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- HISTORY -->
+        <div class="page" id="page-history">
+          <div class="page-hd"><h1>📜 История</h1><p>Все начисления и траты</p></div>
+          <div class="box">
+            <div class="tbl-wrap">
+              <table class="tbl">
+                <thead><tr><th>Событие</th><th>Тип</th><th>Сумма</th><th>Статус</th><th>Дата</th></tr></thead>
+                <tbody id="history-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SETTINGS -->
+        <div class="page" id="page-settings">
+          <div class="page-hd"><h1>⚙️ Настройки</h1>
+
+          <p>Telegram-бот и прочее</p></div>
+
+           <div class="box" style="margin-top:16px">
+            <div class="box-head"><h3>Сброс заданий</h3></div>
+            <div class="box-body">
+              <p style="color:var(--dim);font-size:.85rem;margin-bottom:14px">Разрешить Алисе выполнить сегодняшние задания ещё раз. Это удалит записи о выполнении за сегодня из истории, но не изменит баланс кристаллов.</p>
+              <button class="btn-danger" onclick="resetTodayTasks()">🔄 Сбросить выполненные за сегодня</button>
+              <div id="reset-result" style="margin-top:12px;font-size:.82rem;color:var(--dim)"></div>
+            </div>
+          </div>
+
+
+          <div class="tg-banner">
+            <div class="tg-icon">🤖</div>
+            <div>
+              <h4>Telegram-уведомления</h4>
+              <p>Когда Алиса выполняет задание, ты получаешь сообщение с кнопками <strong>«Одобрить»</strong> и <strong>«Отклонить»</strong> прямо в Telegram.</p>
+              <p style="margin-top:8px">Настройка в файле <code>.env</code>:</p>
+              <p style="margin-top:4px"><code>TG_BOT_TOKEN=</code> — токен от @BotFather<br>
+              <code>TG_CHAT_ID=</code> — твой Telegram ID (@userinfobot)<br>
+              <code>APP_BASE_URL=</code> — публичный URL сервера</p>
+              <p style="margin-top:8px">После настройки зарегистрируй webhook:</p>
+              <p><code>GET /api/tg/set-webhook</code></p>
+              <div class="tg-status" id="tg-status"><span class="dot dot-gray"></span>Проверка...</div>
+            </div>
+          </div>
+
+          <div class="box">
+            <div class="box-head"><h3>Проверка бота</h3></div>
+            <div class="box-body" id="tg-info-body"><div class="empty">Загрузка...</div></div>
+          </div>
+
+          <div class="box" style="margin-top:16px">
+            <div class="box-head"><h3>Зарегистрировать Webhook</h3></div>
+            <div class="box-body">
+              <p style="color:var(--dim);font-size:.85rem;margin-bottom:14px">Нужно сделать один раз после настройки <code>TG_BOT_TOKEN</code> и <code>APP_BASE_URL</code>.</p>
+              <button class="btn-add" onclick="setWebhook()">🔗 Зарегистрировать webhook</button>
+              <div id="webhook-result" style="margin-top:12px;font-size:.82rem;color:var(--dim)"></div>
+            </div>
+          </div>
+
+
+
+        </div>
+
+      </div><!-- /content -->
+    </div><!-- /main -->
+  </div><!-- /desktop-layout -->
+
+  <!-- Mobile bottom nav -->
+  <nav class="mobile-nav">
+    <div class="mobile-nav-inner">
+      <button class="mob-nav-btn active" onclick="go('dashboard',this)"><span class="ico">📊</span>Обзор</button>
+      <button class="mob-nav-btn" id="mnav-pending" onclick="go('pending',this)">
+        <span class="ico">⏳</span>Проверка
+        <span class="mob-badge" id="mob-badge" style="display:none">0</span>
+      </button>
+      <button class="mob-nav-btn" onclick="go('tasks',this)"><span class="ico">✅</span>Задания</button>
+      <button class="mob-nav-btn" onclick="go('rewards',this)"><span class="ico">🎁</span>Призы</button>
+      <button class="mob-nav-btn" onclick="go('balance',this)"><span class="ico">💎</span>Баланс</button>
+      <button class="mob-nav-btn" onclick="go('settings',this)"><span class="ico">⚙️</span>Ещё</button>
+    </div>
+  </nav>
+</div>
+
+<!-- Task Modal -->
+<div class="overlay" id="task-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3 id="tm-title">Новое задание</h3>
+    <input type="hidden" id="tm-id">
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Эмодзи</label>
+        <input class="input" type="text" id="tm-emoji" placeholder="🌟" maxlength="4" style="margin:0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Категория</label>
+        <select class="form-select" id="tm-cat">
+          <option value="house">🏠 Дом</option>
+          <option value="move">🏃 Активность</option>
+          <option value="read">📚 Чтение</option>
+          <option value="create">🎨 Творчество</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Название *</label>
+      <input class="input" type="text" id="tm-name" placeholder="Помыть посуду" style="margin:0">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Описание</label>
+      <input class="input" type="text" id="tm-desc" placeholder="Помыть свою тарелку и кружку" style="margin:0">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Кристаллы 💎</label>
+        <input class="input" type="number" id="tm-crystals" min="1" max="100" value="3" style="margin:0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Статус</label>
+        <div class="toggle-wrap">
+          <label class="toggle"><input type="checkbox" id="tm-active" checked><span class="toggle-sl"></span></label>
+          <span class="toggle-label">Активно</span>
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Требует подтверждения родителя</label>
+      <div class="toggle-wrap">
+        <label class="toggle"><input type="checkbox" id="tm-confirm" checked><span class="toggle-sl"></span></label>
+        <span class="toggle-label" id="tm-confirm-label">Да — кристаллы после одобрения</span>
+      </div>
+      <p style="color:var(--muted);font-size:.76rem;margin-top:6px">Если выкл — кристаллы начисляются сразу автоматически</p>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('task-modal')">Отмена</button>
+      <button class="btn-save" onclick="saveTask()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reward Modal -->
+<div class="overlay" id="reward-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3 id="rm-title">Новый приз</h3>
+    <input type="hidden" id="rm-id">
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Эмодзи</label>
+        <input class="input" type="text" id="rm-emoji" placeholder="🎁" maxlength="4" style="margin:0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Категория</label>
+        <select class="form-select" id="rm-cat">
+          <option value="screen">📱 Экранное время</option>
+          <option value="special">🎁 Особый приз</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Название *</label>
+      <input class="input" type="text" id="rm-name" placeholder="30 минут планшета" style="margin:0">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Описание</label>
+      <input class="input" type="text" id="rm-desc" placeholder="Мультики или игры 30 мин" style="margin:0">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Стоимость 💎</label>
+        <input class="input" type="number" id="rm-cost" min="1" max="999" value="10" style="margin:0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Статус</label>
+        <div class="toggle-wrap">
+          <label class="toggle"><input type="checkbox" id="rm-active" checked><span class="toggle-sl"></span></label>
+          <span class="toggle-label">Активно</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('reward-modal')">Отмена</button>
+      <button class="btn-save" onclick="saveReward()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reject Modal -->
+<div class="overlay" id="reject-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3>Отклонить задание</h3>
+    <input type="hidden" id="rej-id">
+    <div class="form-group">
+      <label class="form-label">Сообщение для Алисы</label>
+      <input class="input" type="text" id="rej-note" value="Попробуй ещё раз!" style="margin:0">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('reject-modal')">Отмена</button>
+      <button class="btn-save" style="background:var(--red);background-image:none" onclick="confirmReject()">Отклонить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '';
+let token = localStorage.getItem('pq_token') || '';
+
+const CAT = {house:'🏠 Дом', move:'🏃 Активность', read:'📚 Чтение', create:'🎨 Творчество', screen:'📱 Экран', special:'🎁 Особый'};
+
+// ── AUTH ──────────────────────────────────────────────────────────────────────
+async function doLogin() {
+  const pwd = document.getElementById('pwd').value;
+  const r = await fetch('/api/parent/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({password:pwd})});
+  const d = await r.json();
+  if (d.token) {
+    token = d.token;
+    localStorage.setItem('pq_token', token);
+    showApp();
+  } else {
+    document.getElementById('login-err').textContent = d.detail || d.error || 'Неверный пароль';
+  }
+}
+
+function doLogout() {
+  fetch('/api/parent/logout', {method:'POST', headers:h()});
+  token = ''; localStorage.removeItem('pq_token');
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+function h() { return {'X-Parent-Token': token, 'Content-Type': 'application/json'}; }
+
+// Auto-login check
+if (token) {
+  fetch('/api/parent/stats', {headers: h()}).then(r => {
+    if (r.ok) showApp();
+    else { token = ''; localStorage.removeItem('pq_token'); }
+  }).catch(() => {});
+}
+
+function showApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').classList.add('visible');
+  loadDashboard();
+  pollPending();
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────────────────
+let currentPage = 'dashboard';
+const pageLoaders = {
+  dashboard: loadDashboard,
+  pending:   loadPending,
+  tasks:     loadTasks,
+  rewards:   loadRewards,
+  balance:   loadBalance,
+  history:   loadHistory,
+  settings:  loadSettings,
+};
+
+function go(page, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item, .mob-nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  // Highlight all matching buttons (sidebar + mobile)
+  document.querySelectorAll(`[onclick="go('${page}',this)"]`).forEach(b => b.classList.add('active'));
+  currentPage = page;
+  if (pageLoaders[page]) pageLoaders[page]();
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  const [stats, act] = await Promise.all([
+    fetch('/api/parent/stats', {headers: h()}).then(r=>r.json()),
+    fetch('/api/parent/activity', {headers: h()}).then(r=>r.json()),
+  ]);
+  document.getElementById('d-crystals').textContent = stats.balance?.crystals ?? '—';
+  document.getElementById('d-today').textContent    = stats.today_approved ?? '—';
+  document.getElementById('d-pend').textContent     = stats.pending_count ?? '—';
+  document.getElementById('d-tasks').textContent    = stats.total_active_tasks ?? '—';
+  setPendingBadge(stats.pending_count ?? 0);
+
+  const all = [
+    ...(act.completions||[]).slice(0,8).map(c=>({...c,_t:'c'})),
+    ...(act.redemptions||[]).slice(0,4).map(r=>({...r,_t:'r'})),
+  ].sort((a,b) => new Date(b.completed_at||b.redeemed_at) - new Date(a.completed_at||a.redeemed_at)).slice(0,12);
+
+  if (!all.length) { document.getElementById('dash-feed').innerHTML='<div class="empty">Нет активности</div>'; return; }
+  document.getElementById('dash-feed').innerHTML = all.map(item => {
+    const time = fmtTime(item.completed_at || item.redeemed_at);
+    if (item._t === 'c') {
+      const chip = item.status==='approved'?'chip-green':item.status==='pending'?'chip-gold':'chip-red';
+      const lbl  = item.status==='approved'?'Одобрено':item.status==='pending'?'Ожидает':'Отклонено';
+      return `<div class="feed-item">
+        <div class="feed-emoji">${item.emoji}</div>
+        <div class="feed-info"><div class="feed-name">${item.name}</div><div class="feed-time">${time}</div></div>
+        <span class="chip ${chip}" style="margin-right:8px">${lbl}</span>
+        <div class="feed-amount" style="color:var(--gold)">+${item.crystals_awarded}💎</div>
+      </div>`;
+    } else {
+      return `<div class="feed-item">
+        <div class="feed-emoji">${item.emoji}</div>
+        <div class="feed-info"><div class="feed-name">${item.name}</div><div class="feed-time">${time}</div></div>
+        <span class="chip chip-blue" style="margin-right:8px">Приз</span>
+        <div class="feed-amount" style="color:var(--red)">-${item.cost_at_time}💎</div>
+      </div>`;
+    }
+  }).join('');
+}
+
+// ── PENDING ───────────────────────────────────────────────────────────────────
+async function loadPending() {
+  const items = await fetch('/api/parent/pending', {headers: h()}).then(r=>r.json());
+  setPendingBadge(items.length);
+  if (!items.length) {
+    document.getElementById('pending-list').innerHTML = '<div class="empty">Нет заданий на проверке ✅</div>';
+    return;
+  }
+  document.getElementById('pending-list').innerHTML = items.map(item => `
+    <div class="pending-card">
+      <div class="pc-emoji">${item.emoji}</div>
+      <div class="pc-info">
+        <div class="pc-name">${item.name}</div>
+        <div class="pc-meta">${item.description} · <span class="chip chip-gray" style="font-size:.68rem">${CAT[item.category]||item.category}</span></div>
+        <div class="pc-meta">${fmtTime(item.completed_at)}</div>
+        <div class="pc-crystal">+${item.crystals_awarded} 💎</div>
+      </div>
+      <div class="pc-actions">
+        <button class="btn-ok" onclick="approve(${item.id})">✓ Да</button>
+        <button class="btn-no" onclick="openReject(${item.id})">✗ Нет</button>
+      </div>
+    </div>`).join('');
+}
+
+async function approve(id) {
+  await fetch(`/api/parent/completions/${id}/approve`, {method:'POST', headers:h(), body:JSON.stringify({note:''})});
+  loadPending(); if (currentPage==='dashboard') loadDashboard();
+}
+
+function openReject(id) {
+  document.getElementById('rej-id').value = id;
+  openModal('reject-modal');
+}
+
+async function confirmReject() {
+  const id   = document.getElementById('rej-id').value;
+  const note = document.getElementById('rej-note').value || 'Попробуй ещё раз!';
+  await fetch(`/api/parent/completions/${id}/reject`, {method:'POST', headers:h(), body:JSON.stringify({note})});
+  closeModal('reject-modal');
+  loadPending(); if (currentPage==='dashboard') loadDashboard();
+}
+
+// ── TASKS ─────────────────────────────────────────────────────────────────────
+let allTasks = [];
+async function loadTasks() {
+  allTasks = await fetch('/api/parent/tasks', {headers: h()}).then(r=>r.json());
+
+  // Desktop table
+  document.getElementById('tasks-tbody').innerHTML = allTasks.map(t => `
+    <tr>
+      <td><span style="font-size:1.1rem;margin-right:6px">${t.emoji}</span><strong>${t.name}</strong><br><span style="color:var(--dim);font-size:.76rem">${t.description}</span></td>
+      <td><span class="chip chip-gray">${CAT[t.category]||t.category}</span></td>
+      <td><span style="color:var(--gold);font-weight:800">${t.crystals}</span></td>
+      <td>${t.requires_confirm ? '<span class="chip chip-blue">Да</span>' : '<span class="chip chip-gray">Авто</span>'}</td>
+      <td>${t.active ? '<span class="chip chip-green">Активно</span>' : '<span class="chip chip-red">Скрыто</span>'}</td>
+      <td style="white-space:nowrap">
+        <button class="btn-sm" style="margin-right:4px" onclick="editTask(${t.id})">✏️</button>
+        <button class="btn-sm btn-del" onclick="delTask(${t.id})">🗑</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="6" class="empty">Нет заданий</td></tr>';
+
+  // Mobile cards
+  document.getElementById('tasks-mobile').innerHTML = allTasks.map(t => `
+    <div class="task-card-item">
+      <div class="tci-emoji">${t.emoji}</div>
+      <div class="tci-info">
+        <div class="tci-name">${t.name}</div>
+        <div class="tci-meta">${CAT[t.category]||t.category} · ${t.crystals}💎 · ${t.requires_confirm?'Подтверждение':'Авто'}</div>
+        <div style="margin-top:4px">${t.active?'<span class="chip chip-green" style="font-size:.68rem">Активно</span>':'<span class="chip chip-red" style="font-size:.68rem">Скрыто</span>'}</div>
+      </div>
+      <div class="tci-actions">
+        <button class="btn-sm" onclick="editTask(${t.id})">✏️</button>
+        <button class="btn-sm btn-del" onclick="delTask(${t.id})">🗑</button>
+      </div>
+    </div>`).join('') || '<div class="empty">Нет заданий</div>';
+}
+
+function openTaskModal(task=null) {
+  document.getElementById('tm-title').textContent    = task ? 'Редактировать задание' : 'Новое задание';
+  document.getElementById('tm-id').value             = task?.id || '';
+  document.getElementById('tm-emoji').value          = task?.emoji || '⭐';
+  document.getElementById('tm-cat').value            = task?.category || 'house';
+  document.getElementById('tm-name').value           = task?.name || '';
+  document.getElementById('tm-desc').value           = task?.description || '';
+  document.getElementById('tm-crystals').value       = task?.crystals || 3;
+  document.getElementById('tm-active').checked       = task ? !!task.active : true;
+  document.getElementById('tm-confirm').checked      = task ? !!task.requires_confirm : true;
+  updateConfirmLabel();
+  openModal('task-modal');
+}
+
+function updateConfirmLabel() {
+  const checked = document.getElementById('tm-confirm').checked;
+  document.getElementById('tm-confirm-label').textContent = checked
+    ? 'Да — кристаллы после одобрения'
+    : 'Нет — кристаллы сразу автоматически';
+}
+document.getElementById('tm-confirm').addEventListener('change', updateConfirmLabel);
+
+async function editTask(id) {
+  const task = allTasks.find(t=>t.id===id);
+  if (task) openTaskModal(task);
+}
+
+async function saveTask() {
+  const id = document.getElementById('tm-id').value;
+  const body = {
+    emoji:            document.getElementById('tm-emoji').value || '⭐',
+    category:         document.getElementById('tm-cat').value,
+    name:             document.getElementById('tm-name').value,
+    description:      document.getElementById('tm-desc').value,
+    crystals:         parseInt(document.getElementById('tm-crystals').value) || 3,
+    active:           document.getElementById('tm-active').checked ? 1 : 0,
+    requires_confirm: document.getElementById('tm-confirm').checked ? 1 : 0,
+  };
+  if (!body.name.trim()) return alert('Введите название');
+  const url = id ? `/api/parent/tasks/${id}` : '/api/parent/tasks';
+  await fetch(url, {method: id?'PUT':'POST', headers:h(), body:JSON.stringify(body)});
+  closeModal('task-modal');
+  loadTasks();
+}
+
+async function delTask(id) {
+  if (!confirm('Удалить задание?')) return;
+  await fetch(`/api/parent/tasks/${id}`, {method:'DELETE', headers:h()});
+  loadTasks();
+}
+
+// ── REWARDS ───────────────────────────────────────────────────────────────────
+let allRewards = [];
+async function loadRewards() {
+  allRewards = await fetch('/api/parent/rewards', {headers: h()}).then(r=>r.json());
+
+  document.getElementById('rewards-tbody').innerHTML = allRewards.map(r => `
+    <tr>
+      <td><span style="font-size:1.1rem;margin-right:6px">${r.emoji}</span><strong>${r.name}</strong><br><span style="color:var(--dim);font-size:.76rem">${r.description}</span></td>
+      <td><span class="chip chip-gray">${CAT[r.category]||r.category}</span></td>
+      <td><span style="color:var(--gold);font-weight:800">${r.cost} 💎</span></td>
+      <td>${r.active?'<span class="chip chip-green">Активно</span>':'<span class="chip chip-red">Скрыто</span>'}</td>
+      <td style="white-space:nowrap">
+        <button class="btn-sm" style="margin-right:4px" onclick="editReward(${r.id})">✏️</button>
+        <button class="btn-sm btn-del" onclick="delReward(${r.id})">🗑</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="5" class="empty">Нет призов</td></tr>';
+
+  document.getElementById('rewards-mobile').innerHTML = allRewards.map(r => `
+    <div class="task-card-item">
+      <div class="tci-emoji">${r.emoji}</div>
+      <div class="tci-info">
+        <div class="tci-name">${r.name}</div>
+        <div class="tci-meta">${CAT[r.category]||r.category} · ${r.cost}💎</div>
+        <div style="margin-top:4px">${r.active?'<span class="chip chip-green" style="font-size:.68rem">Активно</span>':'<span class="chip chip-red" style="font-size:.68rem">Скрыто</span>'}</div>
+      </div>
+      <div class="tci-actions">
+        <button class="btn-sm" onclick="editReward(${r.id})">✏️</button>
+        <button class="btn-sm btn-del" onclick="delReward(${r.id})">🗑</button>
+      </div>
+    </div>`).join('') || '<div class="empty">Нет призов</div>';
+}
+
+function openRewardModal(reward=null) {
+  document.getElementById('rm-title').textContent = reward ? 'Редактировать приз' : 'Новый приз';
+  document.getElementById('rm-id').value          = reward?.id || '';
+  document.getElementById('rm-emoji').value       = reward?.emoji || '🎁';
+  document.getElementById('rm-cat').value         = reward?.category || 'screen';
+  document.getElementById('rm-name').value        = reward?.name || '';
+  document.getElementById('rm-desc').value        = reward?.description || '';
+  document.getElementById('rm-cost').value        = reward?.cost || 10;
+  document.getElementById('rm-active').checked    = reward ? !!reward.active : true;
+  openModal('reward-modal');
+}
+
+async function editReward(id) {
+  const r = allRewards.find(r=>r.id===id);
+  if (r) openRewardModal(r);
+}
+
+async function saveReward() {
+  const id = document.getElementById('rm-id').value;
+  const body = {
+    emoji:       document.getElementById('rm-emoji').value || '🎁',
+    category:    document.getElementById('rm-cat').value,
+    name:        document.getElementById('rm-name').value,
+    description: document.getElementById('rm-desc').value,
+    cost:        parseInt(document.getElementById('rm-cost').value) || 10,
+    active:      document.getElementById('rm-active').checked ? 1 : 0,
+  };
+  if (!body.name.trim()) return alert('Введите название');
+  const url = id ? `/api/parent/rewards/${id}` : '/api/parent/rewards';
+  await fetch(url, {method: id?'PUT':'POST', headers:h(), body:JSON.stringify(body)});
+  closeModal('reward-modal');
+  loadRewards();
+}
+
+async function delReward(id) {
+  if (!confirm('Удалить приз?')) return;
+  await fetch(`/api/parent/rewards/${id}`, {method:'DELETE', headers:h()});
+  loadRewards();
+}
+
+// ── BALANCE ───────────────────────────────────────────────────────────────────
+async function loadBalance() {
+  const d = await fetch('/api/balance').then(r=>r.json());
+  document.getElementById('bal-num').textContent   = d.crystals ?? '—';
+  document.getElementById('bal-total').textContent = d.total_earned ?? '—';
+}
+
+async function adjustBal() {
+  const amount = parseInt(document.getElementById('bal-amount').value);
+  if (!amount || isNaN(amount)) return alert('Введите число');
+  await fetch('/api/parent/balance/adjust', {method:'POST', headers:h(), body:JSON.stringify({amount})});
+  document.getElementById('bal-amount').value = '';
+  loadBalance();
+}
+
+// ── HISTORY ───────────────────────────────────────────────────────────────────
+async function loadHistory() {
+  const items = await fetch('/api/history').then(r=>r.json());
+  if (!items.length) {
+    document.getElementById('history-tbody').innerHTML = '<tr><td colspan="5" class="empty">Нет истории</td></tr>';
+    return;
+  }
+  document.getElementById('history-tbody').innerHTML = items.map(h => {
+    const isEarn = h.type === 'completion';
+    const chip   = h.status==='approved'?'chip-green':h.status==='pending'?'chip-gold':h.status==='rejected'?'chip-red':'chip-blue';
+    const lbl    = h.status==='approved'?'Одобрено':h.status==='pending'?'Ожидает':h.status==='rejected'?'Отклонено':'Потрачено';
+    const color  = isEarn && h.status==='approved' ? 'var(--green)' : isEarn && h.status==='pending' ? 'var(--gold)' : 'var(--red)';
+    const prefix = isEarn && h.status==='approved' ? '+' : isEarn && h.status==='pending' ? '~' : '-';
+    return `<tr>
+      <td><span style="font-size:1rem;margin-right:6px">${h.emoji}</span><strong>${h.name}</strong></td>
+      <td><span class="chip chip-gray">${isEarn?'Задание':'Приз'}</span></td>
+      <td><span style="color:${color};font-weight:800">${prefix}${h.amount}💎</span></td>
+      <td><span class="chip ${chip}">${lbl}</span></td>
+      <td style="color:var(--dim);font-size:.78rem">${fmtTime(h.time)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── SETTINGS ──────────────────────────────────────────────────────────────────
+async function loadSettings() {
+  try {
+    const d = await fetch('/api/tg/info').then(r=>r.json());
+    const statusEl = document.getElementById('tg-status');
+    if (d.configured && d.bot?.username) {
+      statusEl.innerHTML = `<span class="dot dot-green"></span>Бот подключён: @${d.bot.username}`;
+      document.getElementById('tg-info-body').innerHTML = `
+        <div style="font-size:.88rem;line-height:1.8">
+          <div>🤖 <strong>@${d.bot.username}</strong></div>
+          <div style="color:var(--dim)">${d.bot.first_name}</div>
+          <div style="margin-top:10px;color:var(--dim);font-size:.8rem">Бот подключён. Убедись что webhook зарегистрирован.</div>
+        </div>`;
+    } else {
+      statusEl.innerHTML = `<span class="dot dot-red"></span>${d.reason || 'Не настроен'}`;
+      document.getElementById('tg-info-body').innerHTML = `<div class="empty">Бот не настроен. Заполни TG_BOT_TOKEN в .env и перезапусти контейнер.</div>`;
+    }
+  } catch(e) {
+    document.getElementById('tg-info-body').innerHTML = '<div class="empty">Ошибка проверки</div>';
+  }
+}
+
+async function setWebhook() {
+  const d = await fetch('/api/tg/set-webhook').then(r=>r.json());
+  const el = document.getElementById('webhook-result');
+  if (d.telegram_response?.ok) {
+    el.innerHTML = `<span style="color:var(--green)">✅ Webhook зарегистрирован: ${d.webhook_url}</span>`;
+  } else {
+    el.innerHTML = `<span style="color:var(--red)">❌ Ошибка: ${JSON.stringify(d.telegram_response)}</span>`;
+  }
+}
+
+async function resetTodayTasks() {
+  if(!confirm('Ты уверена, что хочешь сбросить выполненные задания за сегодня? Алиса сможет выполнить их снова. Кристаллы НЕ будут списаны с её баланса.')) return;
+  const res = await fetch('/api/parent/reset-today', {method:'POST', headers:h()}).then(r=>r.json());
+  const div = document.getElementById('reset-result');
+  if(res.ok) {
+    div.innerHTML = '✅ Задания сброшены! Теперь Алиса может выполнить их снова.';
+    setTimeout(() => div.innerHTML = '', 4000);
+  } else {
+    div.innerHTML = '❌ Ошибка: ' + (res.error || 'не удалось');
+  }
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+function setPendingBadge(n) {
+  ['nav-badge','mob-badge'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = n;
+    el.style.display = n > 0 ? 'inline' : 'none';
+  });
+}
+
+function fmtTime(ts) {
+  if (!ts) return '';
+  return new Date(ts.endsWith('Z') ? ts : ts + 'Z').toLocaleString('ru', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+}
+
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// Close modal on overlay click
+document.querySelectorAll('.overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) closeModal(el.id); });
+});
+
+// Poll pending every 20s
+function pollPending() {
+  setInterval(async () => {
+    if (!token) return;
+    try {
+      const items = await fetch('/api/parent/pending', {headers:h()}).then(r=>r.json());
+      setPendingBadge(items.length);
+    } catch(e) {}
+  }, 20000);
+}
+</script>
+</body>
+</html>

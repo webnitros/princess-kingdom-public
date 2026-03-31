@@ -1,0 +1,11 @@
+---
+# Переопредели эти переменные для своего окружения.
+# Можно также передать через командную строку:
+#   ansible-playbook ... -e "parent_password=МойПароль123 tg_bot_token=1234:abc"
+
+app_dir: /opt/princess-quest
+app_port: 5500
+parent_password: "mama123"   # ← ОБЯЗАТЕЛЬНО СМЕНИ!
+tg_bot_token: ""
+tg_chat_id: ""
+app_base_url: ""             # ← например https://myserver.ru

@@ -1,0 +1,20 @@
+- hosts: leader_local
+
+  tasks:
+    - name: Copy kingdom dir
+      synchronize:
+        src: .
+        dest: ./stacks
+
+    - name: Deploy bookstack
+      shell: 'docker stack deploy --with-registry-auth -c docker-compose.yml -c docker-compose-override.stack.yml kingdom'
+      environment:
+        - STACK_NODE: '{{ node }}'
+        - TRK_DOMAIN: '{{ trk_domain }}'
+        - TRK_NAME: '{{ trk_name }}'
+        - TRK_PORT: '{{ trk_port }}'
+        - TG_BOT_TOKEN: '{{ tg_bot_token }}'
+        - TG_CHAT_ID: '{{ tg_chat_id }}'
+        - APP_BASE_URL: '{{ tg_webhook }}'
+      args:
+        chdir: "{{ ansible_env.HOME }}/stacks/princess-kingdom"

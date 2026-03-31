@@ -1,0 +1,30 @@
+services:
+  app:
+    networks:
+      - traefik-public
+    deploy:
+      replicas: 1
+      endpoint_mode: dnsrr
+      placement:
+        constraints:
+          - node.labels.service == leader
+      update_config:
+        parallelism: 1
+        delay: 15s
+        order: start-first
+      labels:
+        - 'traefik.enable=true'
+        - 'traefik.http.routers.${TRK_NAME?Variable not set}.rule=(Host(`${TRK_DOMAIN?Variable not set}`) || PathPrefix(`/ws`))'
+        - "traefik.http.routers.${TRK_NAME?Variable not set}.ruleSyntax=v2"
+        - 'traefik.http.routers.${TRK_NAME?Variable not set}.entrypoints=websecure'
+        - 'traefik.http.routers.${TRK_NAME?Variable not set}.tls=true'
+        - 'traefik.http.routers.${TRK_NAME?Variable not set}.tls.certresolver=letsencryptresolver'
+        - 'traefik.http.routers.${TRK_NAME?Variable not set}.service=${TRK_NAME?Variable not set}'
+        - 'traefik.http.services.${TRK_NAME?Variable not set}.loadbalancer.server.port=${TRK_PORT?Variable not set}'
+        - 'traefik.http.routers.${TRK_NAME?Variable not set}.middlewares=crowdsec@swarm'
+        # WebSocket
+        #- "traefik.http.routers.${TRK_NAME?Variable not set}.middlewares=ws-headers"
+
+networks:
+  traefik-public:
+    external: true

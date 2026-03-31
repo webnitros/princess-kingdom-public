@@ -1,0 +1,25 @@
+services:
+  app:
+    image: princess-kingdom:latest
+    container_name: princess-quest
+    restart: unless-stopped
+    #ports:
+    #  - "${PORT:-80}:${PORT:-80}"
+    volumes:
+      - princess_data:/data
+      # Раскомментируй для hot-reload в dev:
+      #- ./app:/app/app
+      #- ./frontend:/app/frontend
+    environment:
+      PORT: "${PORT:-80}"
+      RELOAD: "${RELOAD:-false}"
+      TG_BOT_TOKEN: "${TG_BOT_TOKEN:-}"
+      TG_CHAT_ID: "${TG_CHAT_ID:-}"
+      APP_BASE_URL: "${APP_BASE_URL:-http://localhost:5500}"
+      PARENT_PASSWORD: "${PARENT_PASSWORD:-mama123}"
+      DB_PATH: "${DB_PATH:-/data/princess.db}"
+      APP_ENV: "${APP_ENV:-production}"
+
+volumes:
+  princess_data:
+    name: princess_data

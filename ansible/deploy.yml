@@ -1,0 +1,224 @@
+---
+# ─── Princess Quest — Ansible Playbook ───────────────────────────────────────
+# Устанавливает Docker, разворачивает приложение, настраивает firewall.
+#
+# Использование:
+#   ansible-playbook -i ansible/inventory.ini ansible/deploy.yml
+#
+# Переменные (переопределяй через -e "var=value" или в group_vars):
+#   app_dir        — путь на сервере            (default: /opt/princess-quest)
+#   app_port       — порт приложения            (default: 5500)
+#   parent_password — пароль для /parent        (default: mama123 — СМЕНИ!)
+#   tg_bot_token   — Telegram Bot Token         (default: '')
+#   tg_chat_id     — Telegram Chat ID           (default: '')
+#   app_base_url   — публичный URL приложения   (default: '')
+
+- name: Deploy Princess Quest
+  hosts: princess_quest
+  become: true
+
+  vars:
+    app_dir: /opt/princess-quest
+    app_port: 5500
+    parent_password: "mama123"
+    tg_bot_token: ""
+    tg_chat_id: ""
+    app_base_url: ""
+    docker_compose_version: "2.24.5"
+
+  pre_tasks:
+    - name: Update apt cache
+      apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+  tasks:
+
+    # ── Docker ────────────────────────────────────────────────────────────────
+
+    - name: Install required system packages
+      apt:
+        name:
+          - apt-transport-https
+          - ca-certificates
+          - curl
+          - gnupg
+          - lsb-release
+          - python3-pip
+          - rsync
+        state: present
+
+    - name: Add Docker GPG key
+      apt_key:
+        url: https://download.docker.com/linux/ubuntu/gpg
+        state: present
+
+    - name: Add Docker repository
+      apt_repository:
+        repo: "deb [arch=amd64] https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable"
+        state: present
+        filename: docker
+
+    - name: Install Docker CE
+      apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-buildx-plugin
+          - docker-compose-plugin
+        state: present
+        update_cache: true
+
+    - name: Ensure Docker service is running
+      systemd:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Add current user to docker group
+      user:
+        name: "{{ ansible_user }}"
+        groups: docker
+        append: true
+
+    # ── App directory ─────────────────────────────────────────────────────────
+
+    - name: Create app directory
+      file:
+        path: "{{ app_dir }}"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0755"
+
+    - name: Create data directory
+      file:
+        path: "{{ app_dir }}/data"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0755"
+
+    # ── Sync code ─────────────────────────────────────────────────────────────
+
+    - name: Sync application files
+      synchronize:
+        src: "{{ playbook_dir }}/../"
+        dest: "{{ app_dir }}/"
+        rsync_opts:
+          - "--exclude=.git"
+          - "--exclude=__pycache__"
+          - "--exclude=*.pyc"
+          - "--exclude=ansible"
+          - "--exclude=data"
+          - "--exclude=*.zip"
+        delete: false
+      notify: Restart app
+
+    # ── .env ──────────────────────────────────────────────────────────────────
+
+    - name: Write .env file
+      copy:
+        dest: "{{ app_dir }}/.env"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0600"
+        content: |
+          PARENT_PASSWORD={{ parent_password }}
+          DB_PATH=/data/princess.db
+          PORT={{ app_port }}
+          TG_BOT_TOKEN={{ tg_bot_token }}
+          TG_CHAT_ID={{ tg_chat_id }}
+          APP_BASE_URL={{ app_base_url }}
+          TG_WEBHOOK_SECRET=
+      notify: Restart app
+
+    # ── docker-compose.yml (prod-ready override) ──────────────────────────────
+
+    - name: Write docker-compose.yml
+      copy:
+        dest: "{{ app_dir }}/docker-compose.yml"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0644"
+        content: |
+          services:
+            app:
+              build: .
+              container_name: princess-quest
+              restart: unless-stopped
+              ports:
+                - "{{ app_port }}:{{ app_port }}"
+              volumes:
+                - {{ app_dir }}/data:/data
+              env_file: .env
+              logging:
+                driver: "json-file"
+                options:
+                  max-size: "10m"
+                  max-file: "3"
+      notify: Restart app
+
+    # ── Build & start ─────────────────────────────────────────────────────────
+
+    - name: Build Docker image (force rebuild)
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_dir }}"
+        build: always
+        state: present
+      register: compose_result
+
+    - name: Show compose result
+      debug:
+        var: compose_result
+      when: compose_result is defined
+
+    # ── Firewall ──────────────────────────────────────────────────────────────
+
+    - name: Allow SSH
+      ufw:
+        rule: allow
+        port: "22"
+        proto: tcp
+
+    - name: Allow app port
+      ufw:
+        rule: allow
+        port: "{{ app_port }}"
+        proto: tcp
+
+    - name: Enable UFW
+      ufw:
+        state: enabled
+        policy: deny
+
+    # ── Verify ────────────────────────────────────────────────────────────────
+
+    - name: Wait for app to be ready
+      uri:
+        url: "http://localhost:{{ app_port }}/api/balance"
+        method: GET
+        status_code: 200
+      register: health_check
+      retries: 10
+      delay: 5
+      until: health_check.status == 200
+
+    - name: Print success message
+      debug:
+        msg:
+          - "✅ Princess Quest успешно развёрнут!"
+          - "🌐 http://{{ ansible_host }}:{{ app_port }}        — интерфейс Алисы"
+          - "🔐 http://{{ ansible_host }}:{{ app_port }}/parent — панель родителя"
+          - "📖 http://{{ ansible_host }}:{{ app_port }}/api/docs — API документация"
+
+  # ── Handlers ──────────────────────────────────────────────────────────────
+
+  handlers:
+    - name: Restart app
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_dir }}"
+        build: always
+        state: present
+        recreate: always
